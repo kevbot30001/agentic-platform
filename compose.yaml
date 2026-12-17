@@ -1,0 +1,202 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      AGENTIC_PLATFORM_DB_PASSWORD: ${AGENTIC_PLATFORM_DB_PASSWORD:?set in .env}
+      AGENTIC_DUMMY_DB_PASSWORD: ${AGENTIC_DUMMY_DB_PASSWORD:?set in .env}
+      AGENTIC_JOB_SCOUT_DB_PASSWORD: ${AGENTIC_JOB_SCOUT_DB_PASSWORD:?set in .env}
+      AGENTIC_RESEARCH_RADAR_DB_PASSWORD: ${AGENTIC_RESEARCH_RADAR_DB_PASSWORD:?set in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - internal
+
+  platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      additional_contexts:
+        sdk: ../agentic-sdk
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENTIC_ENVIRONMENT: ${AGENTIC_ENVIRONMENT:-development}
+      AGENTIC_PUBLIC_BASE_URL: ${AGENTIC_PUBLIC_BASE_URL:-https://localhost}
+      AGENTIC_AUTH_MODE: ${AGENTIC_AUTH_MODE:-oidc}
+      AGENTIC_OIDC_ISSUER: ${AGENTIC_OIDC_ISSUER:-}
+      AGENTIC_OIDC_CLIENT_ID: ${AGENTIC_OIDC_CLIENT_ID:-}
+      AGENTIC_AGENT_ENDPOINTS: '{"dummy-agent":"http://dummy-agent:8080","job-scout":"http://job-scout:8080","research-radar":"http://research-radar:8080"}'
+      AGENTIC_DATABASE_URL: postgresql+asyncpg://agentic_platform:${AGENTIC_PLATFORM_DB_PASSWORD}@postgres:5432/agentic_platform
+      AGENTIC_SECRETS_DIR: /run/secrets
+    volumes:
+      - ./deploy/secrets:/run/secrets:ro
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+
+  dummy-agent:
+    mem_limit: 512m
+    cpus: 1.0
+    build:
+      context: ../agentic-sdk
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENTIC_RUN_DATABASE_URL: postgresql+asyncpg://agentic_dummy:${AGENTIC_DUMMY_DB_PASSWORD}@postgres:5432/agentic_dummy
+    expose:
+      - "8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+
+  platform-worker:
+    image: agentic-platform-platform
+    restart: unless-stopped
+    depends_on:
+      platform:
+        condition: service_healthy
+    command: ["procrastinate", "--app=agentic_platform.queue.app", "worker"]
+    environment:
+      AGENTIC_DATABASE_URL: postgresql+asyncpg://agentic_platform:${AGENTIC_PLATFORM_DB_PASSWORD}@postgres:5432/agentic_platform
+    networks:
+      - internal
+
+  job-scout:
+    mem_limit: 512m
+    cpus: 1.0
+    build:
+      context: ../agentic-job-scout
+      dockerfile: Dockerfile
+      additional_contexts:
+        sdk: ../agentic-sdk
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENTIC_RUN_DATABASE_URL: postgresql+asyncpg://agentic_job_scout:${AGENTIC_JOB_SCOUT_DB_PASSWORD}@postgres:5432/agentic_job_scout
+    expose:
+      - "8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+
+  research-radar:
+    mem_limit: 512m
+    cpus: 1.0
+    build:
+      context: ../agentic-research-radar
+      dockerfile: Dockerfile
+      additional_contexts:
+        sdk: ../agentic-sdk
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENTIC_RUN_DATABASE_URL: postgresql+asyncpg://agentic_research_radar:${AGENTIC_RESEARCH_RADAR_DB_PASSWORD}@postgres:5432/agentic_research_radar
+      AGENTIC_MODEL_CONFIG_FILE: /run/model/provider.toml
+      AGENTIC_MODEL_BASE_URL: ${AGENTIC_MODEL_BASE_URL:-}
+      AGENTIC_MODEL_NAME: ${AGENTIC_MODEL_NAME:-}
+      AGENTIC_MODEL_API_KEY_FILE: ${AGENTIC_MODEL_API_KEY_FILE:-/run/secrets/soclaas_api_key}
+    volumes:
+      - ${AGENTIC_MODEL_CONFIG_FILE_HOST:?set SoCLaaS config file path}:/run/model/provider.toml:ro
+      - ./deploy/secrets:/run/secrets:ro
+    expose:
+      - "8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      platform:
+        condition: service_healthy
+    environment:
+      AGENTIC_SITE_ADDRESS: ${AGENTIC_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - internal
+
+  # Planned platform processes, intentionally not started until their code exists:
+  # - platform-worker: Procrastinate worker for dispatch, publication, reconciliation.
+  # - platform-scheduler: enqueues due schedule occurrences atomically with dispatch intent.
+  # - notification-worker: drains notification_outbox and records delivery status.
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

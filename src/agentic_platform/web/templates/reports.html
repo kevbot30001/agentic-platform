@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Reports · Agentic{% endblock %}
+{% block content %}
+<section class="hero"><h1>Reports</h1><p>Published agent results.</p></section>
+{% if reports %}
+<div class="card-stack">
+  {% for report in reports %}
+  <article class="card">
+    <p class="eyebrow">{{ report.service_id }} · {{ report.outcome }}</p>
+    <h2><a href="/reports/{{ report.id }}">{{ report.title }}</a></h2>
+    <p>{{ report.recap }}</p>
+    <p class="meta">{{ report.published_at.strftime("%Y-%m-%d %H:%M UTC") }}</p>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card"><p>No reports have been published yet.</p></section>
+{% endif %}
+{% endblock %}

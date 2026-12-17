@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Agentic{% endblock %}
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Scaffold dashboard</p>
+    <h1>Agentic platform foundation</h1>
+    <p class="lede">
+      This page is the authenticated dashboard shell. Reports, service status, run
+      history, schedules, and settings are linked but not implemented yet.
+    </p>
+  </section>
+
+  <section class="grid" aria-label="Scaffold status">
+    <article class="card">
+      <h2>Implemented now</h2>
+      <ul class="checklist">
+        <li>Shared contract models and JSON Schema generation in <code>agentic-sdk</code></li>
+        <li>Agent wrapper with durable acceptance, idempotency, cancellation, retries, and result validation</li>
+        <li>Dummy agent returning a fixed valid report</li>
+        <li>Platform health endpoints, authenticated API route definitions, and responsive templates</li>
+        <li>PostgreSQL schema for config revisions, runs, schedules, reports, feedback, and notification outbox</li>
+        <li>Docker Compose, Caddy, and per-owner database init scripts</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>Planned next</h2>
+      <ul class="checklist">
+        <li>Platform services for registration, dispatch, scheduling, publication, and notifications</li>
+        <li>OIDC login, persistent sessions, CSRF protection, and Telegram pairing</li>
+        <li>Procrastinate worker processes and stalled-job recovery</li>
+        <li>Real Job Scout and Research Radar source collection</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>Service map</h2>
+    <div class="link-grid">
+      <a class="tile" href="/reports"><strong>Reports</strong><span>Archive and mobile report pages</span></a>
+      <a class="tile" href="/services"><strong>Services</strong><span>Registered agents and config</span></a>
+      <a class="tile" href="/runs"><strong>Runs</strong><span>Execution history and cancellations</span></a>
+      <a class="tile" href="/schedules"><strong>Schedules</strong><span>Cron, misfire and overlap policies</span></a>
+      <a class="tile" href="/saved"><strong>Saved</strong><span>Feedback and saved items</span></a>
+      <a class="tile" href="/settings"><strong>Settings</strong><span>YAML config and Telegram pairing</span></a>
+    </div>
+  </section>
+
+  <section class="notice" role="note">
+    <strong>Signed in as</strong> {{ user.display_name if user else "unknown" }}.
+    Agent APIs are private to the Docker network; this site is the only public entry point.
+  </section>
+{% endblock %}

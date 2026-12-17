@@ -1,0 +1,7 @@
+{$AGENTIC_SITE_ADDRESS:localhost} {
+	encode zstd gzip
+	reverse_proxy platform:8000
+}
+
+# Agent APIs are private to the Compose network and are deliberately not routed here.
+# PostgreSQL is never published on the host.

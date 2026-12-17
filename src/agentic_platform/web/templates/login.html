@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Agentic{% endblock %}
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Authentication</p>
+    <h1>Sign in</h1>
+    <p class="lede">
+      Authentication is required by default. OIDC integration and persistent mobile
+      sessions are planned; until then only an explicit development-only setting can
+      disable auth checks locally.
+    </p>
+  </section>
+  <section class="notice" role="note">
+    Do not use <code>AGENTIC_AUTH_MODE=disabled-local</code> on a publicly reachable host.
+  </section>
+{% endblock %}

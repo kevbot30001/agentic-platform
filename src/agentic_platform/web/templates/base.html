@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Agentic{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="/">Agentic</a>
+      <nav aria-label="Main navigation" class="main-nav">
+        <a href="/reports">Reports</a>
+        <a href="/services">Services</a>
+        <a href="/runs">Runs</a>
+        <a href="/schedules">Schedules</a>
+        <a href="/saved">Saved</a>
+        <a href="/settings">Settings</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="shell site-footer">
+    <p>Self-hosted personal agent platform · initial scaffold</p>
+  </footer>
+</body>
+</html>

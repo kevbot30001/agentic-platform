@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} · Agentic{% endblock %}
+{% block content %}
+  <article class="report-page">
+    <header class="hero report-header">
+      <p class="eyebrow">
+        {% if report.outcome == "new_results" %}New results
+        {% elif report.outcome == "no_new_results" %}No new results
+        {% elif report.outcome == "partial" %}Partial results
+        {% else %}{{ report.outcome }}{% endif %}
+        {% if revision %} · revision {{ revision }}{% endif %}
+      </p>
+      <h1>{{ report.title }}</h1>
+      <p class="recap">{{ report.recap }}</p>
+      <p class="meta">
+        Report {{ report_id }}
+        {% if published_at %} · published <time datetime="{{ published_at.isoformat() }}">{{ published_at.strftime("%Y-%m-%d %H:%M UTC") }}</time>{% endif %}
+      </p>
+    </header>
+
+    {% if report.warnings %}
+      <section class="notice warning" role="note" aria-label="Warnings">
+        <h2>Coverage warnings</h2>
+        <ul>
+          {% for warning in report.warnings %}<li>{{ warning }}</li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    {% if report.highlights %}
+      <section class="card">
+        <h2>Highlights</h2>
+        <ul class="checklist">
+          {% for highlight in report.highlights %}<li>{{ highlight }}</li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Coverage</h2>
+      <dl class="coverage-grid">
+        <div>
+          <dt>Items examined</dt>
+          <dd>{{ report.coverage.items_examined }}</dd>
+        </div>
+        <div>
+          <dt>Sources checked</dt>
+          <dd>{{ report.coverage.sources_checked | join(", ") if report.coverage.sources_checked else "None" }}</dd>
+        </div>
+        <div>
+          <dt>Sources failed</dt>
+          <dd>
+            {% if report.coverage.sources_failed %}
+              {% for failure in report.coverage.sources_failed %}
+                <span class="pill danger">{{ failure.source_id }}: {{ failure.error }}</span>
+              {% endfor %}
+            {% else %}None{% endif %}
+          </dd>
+        </div>
+      </dl>
+      {% if report.coverage.notes %}
+        <ul class="checklist compact">
+          {% for note in report.coverage.notes %}<li>{{ note }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    {% if report.items %}
+      <section aria-labelledby="items-heading">
+        <h2 id="items-heading">Items</h2>
+        <div class="card-stack">
+          {% for item in report.items %}
+            <article class="card item-card" id="item-{{ item.id }}">
+              <div class="item-topline">
+                <span class="pill">{{ item.type }}</span>
+                {% if item.analysis_level and item.analysis_level != "not_applicable" %}
+                  <span class="pill subtle">{{ item.analysis_level }}</span>
+                {% endif %}
+              </div>
+              <h3><a href="{{ item.source_url }}" rel="noopener noreferrer">{{ item.title }}</a></h3>
+              <p>{{ item.relevance }}</p>
+              <p class="meta">
+                {% if item.dates.published_at %}
+                  Published <time datetime="{{ item.dates.published_at.isoformat() }}">{{ item.dates.published_at.strftime("%Y-%m-%d") }}</time>
+                {% endif %}
+                {% if item.dates.deadline_at %}
+                  · Deadline <time datetime="{{ item.dates.deadline_at.isoformat() }}">{{ item.dates.deadline_at.strftime("%Y-%m-%d") }}</time>
+                {% endif %}
+              </p>
+              <p><a class="source-link" href="{{ item.source_url }}" rel="noopener noreferrer">Open original source</a></p>
+
+              {% if item.evidence or item.service_fields %}
+                <details>
+                  <summary>Evidence and details</summary>
+                  {% if item.evidence %}
+                    <ul class="evidence-list">
+                      {% for evidence in item.evidence %}
+                        <li>
+                          <span class="pill subtle">{{ evidence.kind }}</span>
+                          {{ evidence.text }}
+                          {% if evidence.source_url %}
+                            <a href="{{ evidence.source_url }}" rel="noopener noreferrer">source</a>
+                          {% endif %}
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                  {% if item.service_fields %}
+                    <pre class="structured-data">{{ item.service_fields | tojson(indent=2) }}</pre>
+                  {% endif %}
+                </details>
+              {% endif %}
+
+            </article>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if report.sections %}
+      <section class="card-stack" aria-label="Detailed sections">
+        {% for section in report.sections %}
+          <details class="card" {% if not section.collapsed %}open{% endif %}>
+            <summary><strong>{{ section.title }}</strong></summary>
+            <div class="section-body">{{ section.markdown }}</div>
+          </details>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {% if report.source_references %}
+      <section class="card">
+        <h2>Sources</h2>
+        <ul class="checklist compact">
+          {% for source in report.source_references %}
+            <li><a href="{{ source.url }}" rel="noopener noreferrer">{{ source.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  </article>
+{% endblock %}
